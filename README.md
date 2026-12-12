@@ -4,6 +4,18 @@ A macOS menu bar app that shows Colima's status, starts and stops it, and lists 
 
 ![Colima Menu](screenshot.png)
 
-Build with `./build.sh`, then copy `build/ColimaMenu.app` to `/Applications` and open it.
+## Install
+
+```
+brew tap wolfm/colima-menu https://github.com/wolfm/colima-menu.git
+brew install colima-menu
+brew services start colima-menu
+```
+
+Update with `brew upgrade colima-menu`.
+
+## Release
+
+Set the new tag in `Formula/colima-menu.rb`, commit, then tag that commit and push the tag.
 
 The llama icon comes from the [Colima logo](https://github.com/abiosoft/colima) (MIT).
