@@ -14,6 +14,29 @@ struct Container {
     let state: String
 }
 
+struct PodContainer {
+    let namespace: String
+    let pod: String
+    let container: String
+    let state: String
+}
+
+func podContainer(_ container: Container) -> PodContainer? {
+    let parts = container.name.split(separator: "_").map(String.init)
+    guard parts.count >= 4, parts[0] == "k8s" else { return nil }
+    return PodContainer(namespace: parts[3], pod: parts[2], container: parts[1], state: container.state)
+}
+
+func detailTitle(_ name: String, _ detail: String) -> NSAttributedString {
+    let font = NSFont.menuFont(ofSize: 0)
+    let title = NSMutableAttributedString(string: name, attributes: [.font: font])
+    title.append(NSAttributedString(
+        string: "  " + detail,
+        attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]
+    ))
+    return title
+}
+
 func run(_ args: [String], includeErrors: Bool = false) -> (output: String, ok: Bool) {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
@@ -118,6 +141,8 @@ final class Controller: NSObject, NSMenuDelegate {
     var shownStatus: Status?
     var action: Status?
     var lastError: String?
+    var kubernetesAction: String?
+    var kubernetesError: String?
     var size: String?
     var energy: String?
     var containers: [Container] = []
@@ -232,10 +257,11 @@ final class Controller: NSObject, NSMenuDelegate {
         if current == .running {
             addLabel(energy ?? "Measuring energy use…")
             menu.addItem(.separator())
-            if containers.isEmpty {
+            let plainContainers = containers.filter { podContainer($0) == nil }
+            if plainContainers.isEmpty {
                 addLabel("No containers running")
             }
-            for container in containers {
+            for container in plainContainers {
                 let item = NSMenuItem(title: container.name, action: nil, keyEquivalent: "")
                 let submenu = NSMenu()
                 let state = NSMenuItem(title: container.state, action: nil, keyEquivalent: "")
@@ -250,6 +276,7 @@ final class Controller: NSObject, NSMenuDelegate {
                 item.submenu = submenu
                 menu.addItem(item)
             }
+            addKubernetesSection()
         }
         menu.addItem(.separator())
         let busy = current == .starting || current == .stopping
@@ -257,6 +284,64 @@ final class Controller: NSObject, NSMenuDelegate {
         let login = addButton("Open at Login", #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         _ = addButton("Quit", #selector(quit))
+    }
+
+    func addKubernetesSection() {
+        menu.addItem(.separator())
+        let podContainers = containers.compactMap(podContainer)
+        let kubernetesRunning = !podContainers.isEmpty
+        if let kubernetesAction {
+            addLabel("Kubernetes is \(kubernetesAction)…")
+        } else if let kubernetesError {
+            addLabel("Kubernetes failed: \(kubernetesError)")
+        } else {
+            addLabel(kubernetesRunning ? "Kubernetes is running" : "Kubernetes is off")
+        }
+        let visible = podContainers.filter { $0.container != "POD" }
+        for namespace in Set(visible.map(\.namespace)).sorted() {
+            addLabel(namespace)
+            let inNamespace = visible.filter { $0.namespace == namespace }
+            for pod in Set(inNamespace.map(\.pod)).sorted() {
+                let parts = inNamespace.filter { $0.pod == pod }
+                let item = NSMenuItem(title: pod, action: nil, keyEquivalent: "")
+                item.indentationLevel = 1
+                if parts.count == 1 {
+                    item.attributedTitle = detailTitle(pod, parts[0].state)
+                } else {
+                    item.attributedTitle = detailTitle(pod, "\(parts.count) containers")
+                    let submenu = NSMenu()
+                    submenu.autoenablesItems = false
+                    for part in parts {
+                        let row = NSMenuItem(title: part.container, action: nil, keyEquivalent: "")
+                        row.attributedTitle = detailTitle(part.container, part.state)
+                        submenu.addItem(row)
+                    }
+                    item.submenu = submenu
+                }
+                menu.addItem(item)
+            }
+        }
+        _ = addButton(
+            kubernetesRunning ? "Stop Kubernetes" : "Start Kubernetes",
+            #selector(toggleKubernetes),
+            enabled: kubernetesAction == nil
+        )
+    }
+
+    @objc func toggleKubernetes() {
+        let starting = !containers.contains { podContainer($0) != nil }
+        kubernetesAction = starting ? "starting" : "stopping"
+        kubernetesError = nil
+        DispatchQueue.global().async {
+            let result = run(["colima", "kubernetes", starting ? "start" : "stop"], includeErrors: true)
+            let containers = runningContainers()
+            DispatchQueue.main.async {
+                self.kubernetesAction = nil
+                self.kubernetesError = result.ok ? nil : readableError(result.output)
+                self.containers = containers
+                self.rebuildMenu()
+            }
+        }
     }
 
     @objc func toggleColima() {
