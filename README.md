@@ -19,4 +19,6 @@ Update with `brew upgrade colima-menu`.
 
 Set the new tag in `Formula/colima-menu.rb`, commit, then tag that commit and push the tag.
 
+## Credits
+
 The llama icon comes from the [Colima logo](https://github.com/abiosoft/colima) (MIT).
