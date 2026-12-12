@@ -154,7 +154,7 @@ final class Controller: NSObject, NSMenuDelegate {
         case .failed: .systemRed
         case .stopped: nil
         }
-        let image = NSImage(size: NSSize(width: 21, height: 18), flipped: false) { [blackLlama, whiteLlama] _ in
+        let image = NSImage(size: NSSize(width: dotColor == nil ? 18 * 73 / 92 : 21, height: 18), flipped: false) { [blackLlama, whiteLlama] _ in
             let dark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             (dark ? whiteLlama : blackLlama).draw(
                 in: NSRect(x: 0, y: 0, width: 18 * 73 / 92, height: 18),
