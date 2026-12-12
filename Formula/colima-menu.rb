@@ -1,7 +1,7 @@
 class ColimaMenu < Formula
   desc "Menu bar app for Colima"
   homepage "https://github.com/wolfm/colima-menu"
-  url "https://github.com/wolfm/colima-menu.git", using: :git, tag: "v0.1.1"
+  url "https://github.com/wolfm/colima-menu.git", using: :git, tag: "v0.1.2"
   head "https://github.com/wolfm/colima-menu.git", using: :git, branch: "main"
 
   depends_on :macos

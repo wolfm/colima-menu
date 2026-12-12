@@ -154,18 +154,27 @@ final class Controller: NSObject, NSMenuDelegate {
         case .failed: .systemRed
         case .stopped: nil
         }
-        let image = NSImage(size: NSSize(width: dotColor == nil ? 18 * 73 / 92 : 21, height: 18), flipped: false) { [blackLlama, whiteLlama] _ in
+        let size = NSSize(width: 18 * 73 / 92, height: 18)
+        let dot = NSRect(x: size.width - 6, y: 12, width: 6, height: 6)
+        let image = NSImage(size: size, flipped: false) { [blackLlama, whiteLlama] rect in
             let dark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let icon = NSImage(size: size)
+            icon.lockFocus()
             (dark ? whiteLlama : blackLlama).draw(
-                in: NSRect(x: 0, y: 0, width: 18 * 73 / 92, height: 18),
+                in: rect,
                 from: .zero,
                 operation: .sourceOver,
                 fraction: current == .stopped ? 0.4 : 1
             )
             if let dotColor {
+                NSGraphicsContext.current?.compositingOperation = .clear
+                NSBezierPath(ovalIn: dot.insetBy(dx: -1.25, dy: -1.25)).fill()
+                NSGraphicsContext.current?.compositingOperation = .sourceOver
                 dotColor.setFill()
-                NSBezierPath(ovalIn: NSRect(x: 14, y: 11, width: 7, height: 7)).fill()
+                NSBezierPath(ovalIn: dot).fill()
             }
+            icon.unlockFocus()
+            icon.draw(in: rect)
             return true
         }
         statusItem.button?.image = image
