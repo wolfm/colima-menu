@@ -8,6 +8,7 @@ A macOS menu bar app that shows Colima's status, starts and stops it, and lists 
 
 ```
 brew tap wolfm/colima-menu https://github.com/wolfm/colima-menu.git
+brew trust wolfm/colima-menu
 brew install colima-menu
 brew services start colima-menu
 ```
