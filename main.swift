@@ -174,10 +174,9 @@ final class Controller: NSObject, NSMenuDelegate {
         guard current != shownStatus else { return }
         shownStatus = current
         let dotColor: NSColor? = switch current {
-        case .running: .systemGreen
         case .starting, .stopping: .systemYellow
         case .failed: .systemRed
-        case .stopped: nil
+        case .running, .stopped: nil
         }
         let size = NSSize(width: 18 * 73 / 92, height: 18)
         let dot = NSRect(x: size.width - 6, y: 12, width: 6, height: 6)
